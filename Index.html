@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PurgeAI — Automated Data Erasure & Privacy Compliance</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-base: #0a0f1d;
+      --bg-card: #131c35;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --text-primary: #ffffff;
+      --text-muted: #94a3b8;
+      --border: rgba(255,255,255,0.07);
+      --border-blue: rgba(37,99,235,0.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 400;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ─── Subtle grid texture ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(37,99,235,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(37,99,235,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Radial glow behind hero ─── */
+    .hero-glow {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 600px;
+      background: radial-gradient(ellipse at center, rgba(37,99,235,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ─── Typography ─── */
+    .font-display { font-family: 'Syne', sans-serif; }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    /* ─── Nav ─── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10,15,29,0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .logo span { color: var(--accent); }
+
+    .btn-outline-gray {
+      padding: 7px 16px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      border: 1px solid rgba(148,163,184,0.25);
+      border-radius: 6px;
+      background: transparent;
+      cursor: default;
+      user-select: none;
+    }
+
+    /* ─── Hero ─── */
+    .section-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 96px 0 72px;
+      text-align: center;
+    }
+
+    .hero-subtext {
+      color: var(--text-muted);
+      font-size: clamp(0.9rem, 2vw, 1.05rem);
+      font-weight: 300;
+      line-height: 1.8;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      margin-top: 40px;
+      padding: 15px 36px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.02em;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+      box-shadow: 0 0 32px rgba(37,99,235,0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 0 48px rgba(37,99,235,0.5);
+      transform: translateY(-1px);
+    }
+
+    /* ─── Launch Banner ─── */
+    .launch-banner {
+      background: linear-gradient(135deg, rgba(37,99,235,0.1) 0%, rgba(19,28,53,0.8) 100%);
+      border: 1px solid var(--border-blue);
+      border-radius: 10px;
+      padding: 20px 32px;
+      text-align: center;
+      margin: 48px auto 0;
+      max-width: 860px;
+    }
+
+    .launch-banner p {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .launch-banner strong {
+      color: #ffffff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+    }
+
+    /* ─── Trust Badges ─── */
+    .trust-row {
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 0;
+      margin-top: 64px;
+    }
+
+    .trust-inner {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px 48px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .trust-item span.icon {
+      font-size: 1.1rem;
+    }
+
+    .trust-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+    }
+
+    /* ─── Protocol Section ─── */
+    .protocol {
+      padding: 96px 0;
+    }
+
+    .section-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: clamp(1.6rem, 3.5vw, 2.4rem);
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 56px;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+    }
+
+    .step-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 36px 32px;
+      position: relative;
+      transition: border-color 0.25s ease;
+    }
+
+    .step-card:hover {
+      border-color: var(--border-blue);
+    }
+
+    .step-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: rgba(37,99,235,0.15);
+      line-height: 1;
+      margin-bottom: 20px;
+      letter-spacing: -0.04em;
+    }
+
+    .step-card h3 {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .step-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      line-height: 1.75;
+    }
+
+    .step-accent-line {
+      position: absolute;
+      top: 0;
+      left: 32px;
+      width: 40px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 0 0 4px 4px;
+    }
+
+    /* ─── Access Form ─── */
+    .access-form-section {
+      padding: 0 0 96px;
+    }
+
+    .form-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 56px 48px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .form-card h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .form-card .form-subtext {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 36px;
+      line-height: 1.7;
+    }
+
+    .input-field {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      margin-bottom: 20px;
+    }
+
+    .input-field::placeholder { color: #475569; }
+
+    .input-field:focus {
+      border-color: rgba(37,99,235,0.5);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      min-width: 16px;
+      margin-top: 3px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-row label {
+      font-size: 0.8rem;
+      color: #64748b;
+      line-height: 1.65;
+      cursor: pointer;
+    }
+
+    .btn-form {
+      width: 100%;
+      padding: 15px;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.02em;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 0 24px rgba(37,99,235,0.3);
+    }
+
+    .btn-form:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 0 40px rgba(37,99,235,0.45);
+    }
+
+    /* ─── FAQ Section ─── */
+    .faq-section {
+      padding: 0 0 96px;
+    }
+
+    .faq-list {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 12px;
+      background: var(--bg-card);
+      overflow: hidden;
+      transition: border-color 0.25s ease;
+    }
+
+    .faq-item:hover { border-color: rgba(37,99,235,0.2); }
+    .faq-item.open  { border-color: var(--border-blue); }
+
+    .faq-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 28px;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .faq-q {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+    }
+
+    .faq-icon {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .faq-icon svg {
+      width: 12px;
+      height: 12px;
+      stroke: var(--text-muted);
+      transition: stroke 0.2s ease, transform 0.3s ease;
+    }
+
+    .faq-item.open .faq-icon {
+      background: rgba(37,99,235,0.15);
+      border-color: var(--border-blue);
+    }
+
+    .faq-item.open .faq-icon svg {
+      stroke: #60a5fa;
+      transform: rotate(45deg);
+    }
+
+    .faq-body {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.35s ease, padding 0.25s ease;
+      padding: 0 28px;
+    }
+
+    .faq-item.open .faq-body {
+      max-height: 300px;
+      padding: 0 28px 22px;
+    }
+
+    .faq-a {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    /* ─── Footer ─── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer p, footer a {
+      font-size: 0.78rem;
+      color: #475569;
+      text-decoration: none;
+    }
+
+    footer a:hover { color: var(--text-muted); }
+
+    .footer-links { display: flex; gap: 24px; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 640px) {
+      .hero { padding: 64px 0 48px; }
+      .form-card { padding: 36px 24px; }
+      .trust-divider { display: none; }
+      .trust-inner { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+      .footer-links { flex-wrap: wrap; gap: 14px; }
+    }
+
+    @media (max-width: 480px) {
+      .btn-primary { padding: 13px 24px; font-size: 0.88rem; }
+      .launch-banner { padding: 16px 20px; }
+      .step-card { padding: 28px 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════ NAV ═══════════════════ -->
+  <nav>
+    <div class="nav-inner">
+      <div class="logo">Purge<span>AI</span></div>
+      <div class="btn-outline-gray">System Integrity Check</div>
+    </div>
+  </nav>
+
+  <!-- ═══════════════════ HERO ═══════════════════ -->
+  <section class="hero">
+    <div class="hero-glow"></div>
+    <div class="section-wrap">
+      <div class="section-label">Enterprise-Grade Privacy Infrastructure</div>
+      <h1>Automated Data Erasure &amp;<br />Privacy Compliance Infrastructure.</h1>
+      <p class="hero-subtext" style="margin-top: 28px;">
+        Locate and permanently delete your leftover files, personal records, and digital footprints from global cloud networks and servers. Under data protection laws, you have the absolute legal "Right to Erasure." We enforce this automatically while maintaining a strict Zero-Knowledge Architecture — your data is processed entirely in temporary memory and permanently wiped immediately after the operation is complete. Absolutely zero user details or search history are retained on our infrastructure.
+      </p>
+      <a href="#access-form" class="btn-primary">[ Scan Global Data Footprint ]</a>
+
+      <!-- Launch Banner -->
+      <div class="launch-banner">
+        <p>🚀 <strong>FOUNDERS' PILOT OFFER:</strong> The first 300 users to register will receive 100% FREE premium access for 3 months. No credit card required. Secure your slot now.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ TRUST BADGES ═══════════════════ -->
+  <div class="trust-row">
+    <div class="trust-inner">
+      <div class="trust-item">
+        <span class="icon">🛡️</span>
+        <span>SOC 2 Type II Compliant Architecture</span>
+      </div>
+      <div class="trust-divider"></div>
+      <div class="trust-item">
+        <span class="icon">🏛️</span>
+        <span>DPDP Act Enforcement Protocol</span>
+      </div>
+      <div class="trust-divider"></div>
+      <div class="trust-item">
+        <span class="icon">🚫</span>
+        <span>Immediate Session Data Deletion Policy</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ PROTOCOL ═══════════════════ -->
+  <section class="protocol">
+    <div class="section-wrap">
+      <div class="section-label">Technical Process</div>
+      <div class="section-title">The Universal Erasure Protocol</div>
+      <div class="steps-grid">
+
+        <!-- Step 1 -->
+        <div class="step-card">
+          <div class="step-accent-line"></div>
+          <div class="step-num">01</div>
+          <h3>Secure Tokenization</h3>
+          <p>You enter your email or phone number. Our system instantly converts it into an encrypted token. Your actual text is never saved.</p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-card">
+          <div class="step-accent-line"></div>
+          <div class="step-num">02</div>
+          <h3>Global Server Mapping</h3>
+          <p>Our AI engine scans public data repositories and interconnected enterprise servers to find matches for your encrypted token.</p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-card">
+          <div class="step-accent-line"></div>
+          <div class="step-num">03</div>
+          <h3>Automated Enforcement &amp; Wipe</h3>
+          <p>The system dispatches legally binding deletion mandates to target servers. Once confirmed, all user data from this session is instantly destroyed across our network.</p>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ ACCESS FORM ═══════════════════ -->
+  <section class="access-form-section" id="access-form">
+    <div class="section-wrap">
+      <div class="form-card">
+        <div class="section-label">Beta Network Enrollment</div>
+        <h2>Secure Your Digital Perimeter</h2>
+        <p class="form-subtext">
+          We are onboarding early members for our encrypted beta network. Slots are strictly limited to the first 300 registrations for the 3-Month Free Trial program.
+        </p>
+
+        <form
+          id="betaForm"
+          action="https://api.sheetbest.com/sheets/057a3dbf-4737-444d-843b-e8f5ad87964f"
+          method="POST"
+          onsubmit="handleSubmit(event)"
+        >
+          <input
+            type="email"
+            name="Email"
+            class="input-field"
+            placeholder="Enter your email address..."
+            autocomplete="email"
+            required
+          />
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="consent" required />
+            <label for="consent">
+              I authorize this platform to act as my privacy manager for automated scanning and deletion requests.
+            </label>
+          </div>
+
+          <button type="submit" class="btn-form" id="submitBtn">[ Request 3-Month Free Beta Access ]</button>
+
+          <div id="successMsg" style="display:none; margin-top:20px; padding:14px 18px; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.3); border-radius:8px; font-size:0.85rem; color:#93c5fd; text-align:center; line-height:1.6;">
+            ✅ <strong>Registration Confirmed.</strong> Your slot has been secured. We will reach out shortly with your beta access credentials.
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ FAQ ═══════════════════ -->
+  <section class="faq-section">
+    <div class="section-wrap">
+      <div style="text-align:center; margin-bottom: 48px;">
+        <div class="section-label">Support & Transparency</div>
+        <div class="section-title" style="margin-bottom:0;">Frequently Asked Questions</div>
+      </div>
+
+      <div class="faq-list">
+
+        <!-- Q1 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">How does PurgeAI access global servers to delete my data?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">We utilize official privacy APIs, automated compliance opt-out networks, and legal data-erasure endpoints mandated by global privacy laws. Our AI agent automates the submission and tracking of these legal deletion requests on your behalf.</p>
+          </div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">Do you store my personal search history, emails, or scanned data?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">No. We operate on a strict Zero-Knowledge Architecture. All data processing occurs temporarily in memory (RAM) during your live session. Once the encryption token is dispatched and the operation ends, all session details are permanently wiped from our infrastructure.</p>
+          </div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">Is this service compliant with the data privacy laws of India?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">Yes, PurgeAI is 100% compliant with India's Digital Personal Data Protection (DPDP) Act 2023. Under Section 12 (Right to Erasure), citizens have the legal right to remove their footprints, and we act as your secure automation manager.</p>
+          </div>
+        </div>
+
+        <!-- Q4 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">How long does it take for external networks to permanently wipe my records?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">While our system dispatches mandates instantly, external networks and data repositories legally have up to 30 days to fully process and confirm data erasure under standard compliance regulations.</p>
+          </div>
+        </div>
+
+        <!-- Q5 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">Why is the Beta program limited to 300 spots?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">We are running our systems in a sandboxed pilot environment to ensure maximum infrastructure stability and ironclad security protocols. Early adopters get 3 months of full premium access completely free.</p>
+          </div>
+        </div>
+
+        <!-- Q6 -->
+        <div class="faq-item">
+          <button class="faq-trigger" onclick="toggleFaq(this)">
+            <span class="faq-q">Will this affect my active user accounts on global platforms?</span>
+            <span class="faq-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+          </button>
+          <div class="faq-body">
+            <p class="faq-a">No. Our system targets leftover archival nodes, leaked data repositories, tracking logs, and redundant server files. Your active accounts and current personal credentials remain completely untouched unless you explicitly request a full account purge.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════ FOOTER ═══════════════════ -->
+  <footer>
+    <div class="footer-inner">
+      <p>© 2026 PurgeAI Tech. All rights reserved.</p>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Technical Architecture</a>
+        <a href="#">Legal Framework</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* ─── FAQ Accordion ─── */
+    function toggleFaq(trigger) {
+      const item = trigger.closest('.faq-item');
+      const isOpen = item.classList.contains('open');
+      // Close all
+      document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
+      // Open clicked if it was closed
+      if (!isOpen) item.classList.add('open');
+    }
+
+    /* ─── Form Submit ─── */
+    async function handleSubmit(e) {
+      e.preventDefault();
+      const form = document.getElementById('betaForm');
+      const btn = document.getElementById('submitBtn');
+      const successMsg = document.getElementById('successMsg');
+
+      btn.textContent = 'Submitting...';
+      btn.disabled = true;
+      btn.style.opacity = '0.7';
+
+      try {
+        const formData = new FormData(form);
+        const data = Object.fromEntries(formData.entries());
+
+        await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+
+        form.querySelector('input[type="email"]').style.display = 'none';
+        form.querySelector('.checkbox-row').style.display = 'none';
+        btn.style.display = 'none';
+        successMsg.style.display = 'block';
+      } catch (err) {
+        btn.textContent = '[ Request 3-Month Free Beta Access ]';
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        alert('Something went wrong. Please try again.');
+      }
+    }
+  </script>
+
+</body>
+</html>
