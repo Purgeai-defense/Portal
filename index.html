@@ -655,6 +655,10 @@
           <div id="successMsg" style="display:none; margin-top:20px; padding:14px 18px; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.3); border-radius:8px; font-size:0.85rem; color:#93c5fd; text-align:center; line-height:1.6;">
             ✅ <strong>Registration Confirmed.</strong> Your slot has been secured. We will reach out shortly with your beta access credentials.
           </div>
+
+          <div id="duplicateMsg" style="display:none; margin-top:16px; padding:13px 18px; background:rgba(239,68,68,0.07); border:1px solid rgba(239,68,68,0.25); border-radius:8px; font-size:0.83rem; color:#fca5a5; text-align:center; line-height:1.6;">
+            ⚠️ <strong>Already Registered.</strong> This email address has already been enrolled in the Beta program. Each email can only be registered once.
+          </div>
         </form>
       </div>
     </div>
@@ -787,36 +791,62 @@
       if (!isOpen) item.classList.add('open');
     }
 
-    /* ─── Form Submit ─── */
+    /* ─── Form Submit with Duplicate Check ─── */
+    const SHEETBEST_URL = 'https://api.sheetbest.com/sheets/057a3dbf-4737-444d-843b-e8f5ad87964f';
+
     async function handleSubmit(e) {
       e.preventDefault();
-      const form = document.getElementById('betaForm');
-      const btn = document.getElementById('submitBtn');
-      const successMsg = document.getElementById('successMsg');
 
-      btn.textContent = 'Submitting...';
-      btn.disabled = true;
+      const form       = document.getElementById('betaForm');
+      const btn        = document.getElementById('submitBtn');
+      const successMsg = document.getElementById('successMsg');
+      const dupMsg     = document.getElementById('duplicateMsg');
+      const emailInput = form.querySelector('input[type="email"]');
+      const email      = emailInput.value.trim();
+
+      // Reset any previous duplicate warning
+      dupMsg.style.display = 'none';
+
+      // Lock button while processing
+      btn.textContent = 'Verifying...';
+      btn.disabled    = true;
       btn.style.opacity = '0.7';
 
       try {
-        const formData = new FormData(form);
-        const data = Object.fromEntries(formData.entries());
+        // ── Step 1: Check if email already exists in sheet ──
+        const checkRes  = await fetch(`${SHEETBEST_URL}/search?Email=${encodeURIComponent(email)}`);
+        const checkData = await checkRes.json();
 
-        await fetch(form.action, {
-          method: 'POST',
+        if (Array.isArray(checkData) && checkData.length > 0) {
+          // Email already registered — show duplicate message, reset button
+          dupMsg.style.display  = 'block';
+          btn.textContent       = '[ Request 3-Month Free Beta Access ]';
+          btn.disabled          = false;
+          btn.style.opacity     = '1';
+          return; // Stop here — do NOT submit again
+        }
+
+        // ── Step 2: New email — proceed with POST ──
+        btn.textContent = 'Submitting...';
+
+        await fetch(SHEETBEST_URL, {
+          method:  'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
+          body:    JSON.stringify({ Email: email })
         });
 
-        form.querySelector('input[type="email"]').style.display = 'none';
+        // Success — hide form elements, show confirmation
+        emailInput.style.display                    = 'none';
         form.querySelector('.checkbox-row').style.display = 'none';
-        btn.style.display = 'none';
-        successMsg.style.display = 'block';
+        btn.style.display                           = 'none';
+        dupMsg.style.display                        = 'none';
+        successMsg.style.display                    = 'block';
+
       } catch (err) {
-        btn.textContent = '[ Request 3-Month Free Beta Access ]';
-        btn.disabled = false;
+        btn.textContent   = '[ Request 3-Month Free Beta Access ]';
+        btn.disabled      = false;
         btn.style.opacity = '1';
-        alert('Something went wrong. Please try again.');
+        alert('Network error. Please check your connection and try again.');
       }
     }
   </script>
